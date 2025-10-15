@@ -6,7 +6,7 @@ An intelligent task planner that uses Google's Gemini AI to break down user goal
 
 ##  Features
 
-- AI-Powered Task Generation - Enter any goal and let Gemini AI break it down into 5 actionable tasks
+- AI-Powered Task Generation - Enter any goal and let Gemini AI break it down into required actionable tasks
 - Smart Scheduling - Set start date and project duration, get realistic deadlines for each task
 - Curated Resources - Each task comes with a hand-picked learning resource (YouTube videos, documentation, tutorials)
 - Interactive Timeline - Visual Gantt chart showing your project timeline using Plotly
