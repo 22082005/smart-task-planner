@@ -106,7 +106,7 @@ def generate_tasks(goal, start_date=None, horizon_days=30):
     else:
         start_dt = datetime.now()
     
-    prompt = f"""Break down this goal into 5 actionable tasks with the following requirements:
+    prompt = f"""Break down this goal into required actionable tasks with the following requirements:
 Goal: {goal}
 Start Date: {start_dt.strftime("%Y-%m-%d")}
 Duration: {horizon_days} days
