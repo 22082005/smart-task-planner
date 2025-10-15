@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Task Planner - AI-Powered Project Management</title>
+  
+  <!-- Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Plotly for Timeline -->
+  <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+  
+  <style>
+    /* ===== Global Reset ===== */
+    *, *::before, *::after { 
+        box-sizing: border-box; 
+        margin: 0;
+        padding: 0;
+    }
+
+    /* ===== Root Variables ===== */
+    :root {
+        --primary-gradient: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+        --accent-blue: #4facfe;
+        --accent-purple: #00f2fe;
+        --accent-pink: #ff6ec7;
+        --accent-green: #6efff5;
+        --card-glass: rgba(255, 255, 255, 0.08);
+        --card-glass-hover: rgba(255, 255, 255, 0.12);
+        --text-primary: #ffffff;
+        --text-secondary: #b8c5d6;
+        --shadow-glow: 0 8px 32px rgba(79, 172, 254, 0.2);
+    }
+
+    /* ===== Body ===== */
+    body {
+        font-family: 'Inter', 'Roboto', -apple-system, BlinkMacSystemFont, sans-serif;
+        background: var(--primary-gradient);
+        color: var(--text-primary);
+        overflow-x: hidden;
+        position: relative;
+        min-height: 100vh;
+        line-height: 1.6;
+    }
+
+    /* ===== Animated Background ===== */
+    body::before {
+        content: '';
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(45deg, #0f0c29, #302b63, #24243e, #1a1a3e);
+        background-size: 400% 400%;
+        animation: gradientShift 15s ease infinite;
+        z-index: -2;
+    }
+
+    @keyframes gradientShift {
+        0% { background-position: 0% 50%; }
+        50% { background-position: 100% 50%; }
+        100% { background-position: 0% 50%; }
+    }
+
+    /* ===== Floating Blobs ===== */
+    .blob {
+        position: fixed;
+        border-radius: 50%;
+        opacity: 0.15;
+        pointer-events: none;
+        z-index: -1;
+        filter: blur(60px);
+        animation: float 20s ease-in-out infinite;
+    }
+
+    .blob1 { 
+        width: 400px; 
+        height: 400px; 
+        background: radial-gradient(circle, var(--accent-blue), transparent);
+        top: 10%; 
+        left: 5%;
+    }
+
+    .blob2 { 
+        width: 500px; 
+        height: 500px; 
+        background: radial-gradient(circle, var(--accent-purple), transparent);
+        bottom: 10%; 
+        right: 5%;
+        animation-delay: 5s;
+    }
+
+    .blob3 { 
+        width: 300px; 
+        height: 300px; 
+        background: radial-gradient(circle, var(--accent-pink), transparent);
+        top: 50%; 
+        left: 70%;
+        animation-delay: 10s;
+    }
+
+    @keyframes float {
+        0%, 100% { transform: translate(0, 0) scale(1); }
+        25% { transform: translate(30px, -30px) scale(1.1); }
+        50% { transform: translate(-20px, 20px) scale(0.9); }
+        75% { transform: translate(20px, 30px) scale(1.05); }
+    }
+
+    /* ===== Header ===== */
+    header {
+        position: relative;
+        z-index: 1;
+        text-align: center;
+        padding: 100px 20px 80px;
+        animation: fadeInDown 1s ease-out;
+    }
+
+    @keyframes fadeInDown {
+        from { opacity: 0; transform: translateY(-30px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    header h1 {
+        font-size: clamp(2em, 5vw, 3.5em);
+        margin-bottom: 15px;
+        background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        font-weight: 800;
+        animation: glow 2s ease-in-out infinite alternate;
+    }
+
+    @keyframes glow {
+        from { filter: drop-shadow(0 0 10px rgba(79, 172, 254, 0.3)); }
+        to { filter: drop-shadow(0 0 20px rgba(79, 172, 254, 0.6)); }
+    }
+
+    header p {
+        font-size: clamp(1em, 2.5vw, 1.3em);
+        color: var(--text-secondary);
+        margin-bottom: 30px;
+    }
+
+    /* ===== Container ===== */
+    .container {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 60px 20px;
+        position: relative;
+        z-index: 1;
+    }
+
+    /* ===== Input Card ===== */
+    .input-card {
+        max-width: 650px;
+        margin: 30px auto;
+        padding: 35px;
+        background: var(--card-glass);
+        backdrop-filter: blur(20px);
+        border-radius: 20px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        box-shadow: var(--shadow-glow);
+        transition: all 0.4s ease;
+    }
+
+    .input-card:hover {
+        background: var(--card-glass-hover);
+        transform: translateY(-5px);
+        box-shadow: 0 12px 48px rgba(79, 172, 254, 0.3);
+    }
+
+    .input-card label {
+        display: block;
+        margin-top: 20px;
+        margin-bottom: 8px;
+        color: var(--text-secondary);
+        font-weight: 500;
+        font-size: 0.95em;
+    }
+
+    .input-card input {
+        width: 100%;
+        margin-top: 8px;
+        padding: 14px 18px;
+        color: var(--text-primary);
+        background: rgba(255, 255, 255, 0.05);
+        border-radius: 12px;
+        border: 2px solid rgba(255, 255, 255, 0.1);
+        font-size: 1em;
+        font-family: inherit;
+        transition: all 0.3s ease;
+        outline: none;
+    }
+
+    .input-card input::placeholder {
+        color: rgba(184, 197, 214, 0.5);
+    }
+
+    .input-card input:focus { 
+        border-color: var(--accent-blue);
+        background: rgba(255, 255, 255, 0.08);
+        box-shadow: 0 0 0 3px rgba(79, 172, 254, 0.1);
+    }
+
+    /* ===== Button ===== */
+    button {
+        width: 100%;
+        margin-top: 25px;
+        padding: 14px;
+        background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
+        color: white;
+        font-weight: 600;
+        font-size: 1.05em;
+        border: none;
+        border-radius: 12px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 15px rgba(79, 172, 254, 0.3);
+        position: relative;
+        overflow: hidden;
+    }
+
+    button::after {
+        content: '';
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 100%;
+        height: 100%;
+        background: rgba(255, 255, 255, 0.1);
+        transform: translate(-50%, -50%) scale(0);
+        border-radius: 50%;
+        transition: transform 0.5s ease;
+    }
+
+    button:hover::after {
+        transform: translate(-50%, -50%) scale(2);
+    }
+
+    button:hover { 
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(79, 172, 254, 0.4);
+    }
+
+    button:active {
+        transform: translateY(0);
+    }
+
+    button:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+    }
+
+    /* ===== Status Message ===== */
+    #status {
+        margin-top: 20px;
+    }
+
+    /* ===== Task Grid ===== */
+    #tasksGrid {
+        margin-top: 40px;
+    }
+
+    .task-grid { 
+        display: grid; 
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); 
+        gap: 30px; 
+        margin-top: 30px; 
+    }
+
+    .task-card {
+        background: var(--card-glass);
+        backdrop-filter: blur(20px);
+        border-left: 4px solid var(--accent-pink);
+        border-radius: 16px;
+        padding: 25px;
+        box-shadow: var(--shadow-glow);
+        color: var(--text-primary);
+        transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        opacity: 0;
+        transform: translateY(30px) scale(0.95);
+        position: relative;
+        overflow: hidden;
+    }
+
+    .task-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(135deg, rgba(79, 172, 254, 0.1), rgba(0, 242, 254, 0.1));
+        opacity: 0;
+        transition: opacity 0.3s ease;
+    }
+
+    .task-card:hover::before {
+        opacity: 1;
+    }
+
+    .task-card.show { 
+        opacity: 1; 
+        transform: translateY(0) scale(1);
+    }
+
+    .task-card:hover {
+        transform: translateY(-8px) scale(1.02);
+        box-shadow: 0 12px 40px rgba(79, 172, 254, 0.4);
+        border-left-color: var(--accent-blue);
+    }
+
+    /* ===== Timeline Chart ===== */
+    #timelineChart {
+        margin-top: 50px;
+        background: var(--card-glass);
+        backdrop-filter: blur(20px);
+        border-radius: 20px;
+        padding: 30px;
+        color: var(--text-primary);
+        box-shadow: var(--shadow-glow);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    /* ===== Footer ===== */
+    footer {
+        text-align: center;
+        padding: 50px 20px;
+        background: rgba(0, 0, 0, 0.3);
+        backdrop-filter: blur(10px);
+        color: var(--text-secondary);
+        margin-top: 80px;
+        border-top: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    /* ===== Scrollbar ===== */
+    ::-webkit-scrollbar {
+        width: 10px;
+    }
+
+    ::-webkit-scrollbar-track {
+        background: rgba(0, 0, 0, 0.2);
+    }
+
+    ::-webkit-scrollbar-thumb {
+        background: linear-gradient(180deg, var(--accent-blue), var(--accent-purple));
+        border-radius: 10px;
+    }
+
+    /* ===== Responsive ===== */
+    @media (max-width: 768px) {
+        header {
+            padding: 60px 20px 50px;
+        }
+        
+        .input-card {
+            padding: 25px;
+        }
+        
+        .task-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+  </style>
+</head>
+<body>
+  <!-- Floating Blobs -->
+  <div class="blob blob1"></div>
+  <div class="blob blob2"></div>
+  <div class="blob blob3"></div>
+
+  <!-- Header -->
+  <header>
+    <h1>🧠 Smart Task Planner</h1>
+    <p></p>
+  </header>
+
+  <!-- Main Container -->
+  <div class="container">
+    <div class="input-card">
+      <label for="goal">🎯 Your Goal</label>
+      <input 
+        type="text" 
+        id="goal" 
+        placeholder="e.g., Build a fitness tracking website" 
+      />
+
+      <label for="startDate">📅 Start Date</label>
+      <input type="date" id="startDate" />
+
+      <label for="horizon">⏱️ Project Duration (days)</label>
+      <input 
+        type="number" 
+        id="horizon" 
+        value="30" 
+        min="1" 
+        max="365" 
+        placeholder="30"
+      />
+
+      <button onclick="generatePlan()"> Generate Smart Plan</button>
+
+      <div id="status"></div>
+    </div>
+
+    <!-- Tasks Grid -->
+    <div id="tasksGrid"></div>
+
+    <!-- Timeline Chart -->
+    <div id="timelineChart"></div>
+  </div>
+
+  <!-- Footer -->
+  <footer>
+    <p>Smart Task Planner</p>
+    <p style="margin-top: 10px; font-size: 0.9em;">Transform your goals into actionable plans</p>
+  </footer>
+
+  <script>
+    const BACKEND_URL = "http://127.0.0.1:5000/api/planner/generate";
+
+    // ===== Enhanced Blob Movement =====
+    const blobs = document.querySelectorAll('.blob');
+    let mouseX = 0;
+    let mouseY = 0;
+    let currentX = 0;
+    let currentY = 0;
+
+    document.addEventListener('mousemove', e => {
+        mouseX = e.clientX;
+        mouseY = e.clientY;
+    });
+
+    function animateBlobs() {
+        currentX += (mouseX - currentX) * 0.05;
+        currentY += (mouseY - currentY) * 0.05;
+
+        blobs.forEach((blob, index) => {
+            const speed = (index + 1) * 0.03;
+            const x = (currentX * speed) - blob.offsetWidth / 2;
+            const y = (currentY * speed) - blob.offsetHeight / 2;
+            
+            blob.style.transform = `translate(${x}px, ${y}px)`;
+        });
+
+        requestAnimationFrame(animateBlobs);
+    }
+
+    animateBlobs();
+
+    // ===== Input Validation =====
+    function validateInputs(goal, startDate, horizonDays) {
+        const errors = [];
+
+        if (!goal || goal.trim().length < 3) {
+            errors.push("Goal must be at least 3 characters long");
+        }
+
+        if (!startDate) {
+            errors.push("Please select a start date");
+        } else {
+            const selectedDate = new Date(startDate);
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            
+            if (selectedDate < today) {
+                errors.push("Start date cannot be in the past");
+            }
+        }
+
+        if (!horizonDays || horizonDays < 1) {
+            errors.push("Duration must be at least 1 day");
+        } else if (horizonDays > 365) {
+            errors.push("Duration cannot exceed 365 days");
+        }
+
+        return errors;
+    }
+
+    // ===== Show Status =====
+    function showStatus(statusEl, message, type = 'info') {
+        const icons = {
+            success: '✅',
+            error: '❌',
+            warning: '⚠️',
+            info: 'ℹ️',
+            loading: '⏳'
+        };
+        
+        const colors = {
+            success: '#6efff5',
+            error: '#ff6ec7',
+            warning: '#ffb347',
+            info: '#4facfe',
+            loading: '#00f2fe'
+        };
+
+        statusEl.innerHTML = `
+            <div style="
+                padding: 15px 20px; 
+                border-radius: 12px; 
+                background: rgba(255, 255, 255, 0.1);
+                border-left: 4px solid ${colors[type]};
+                animation: slideIn 0.5s ease-out;
+                margin-top: 20px;
+            ">
+                <span style="font-size: 1.2em; margin-right: 10px;">${icons[type]}</span>
+                <span>${message}</span>
+            </div>
+        `;
+    }
+
+    // ===== Generate Plan =====
+    async function generatePlan() {
+        const goal = document.getElementById("goal").value;
+        const startDate = document.getElementById("startDate").value;
+        const horizonDays = document.getElementById("horizon").value;
+
+        const statusEl = document.getElementById("status");
+        const tasksGrid = document.getElementById("tasksGrid");
+        const timelineChart = document.getElementById("timelineChart");
+
+        tasksGrid.innerHTML = "";
+        timelineChart.innerHTML = "";
+
+        // Validate
+        const errors = validateInputs(goal, startDate, horizonDays);
+        if (errors.length > 0) {
+            showStatus(statusEl, errors.join(', '), 'error');
+            return;
+        }
+
+        showStatus(statusEl, 'Generating your personalized plan...', 'loading');
+
+        const generateBtn = document.querySelector('button');
+        generateBtn.disabled = true;
+
+        try {
+            const response = await fetch(BACKEND_URL, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ 
+                    goal, 
+                    start_date: startDate, 
+                    horizon_days: parseInt(horizonDays) 
+                })
+            });
+
+            if (!response.ok) {
+                throw new Error(`Server error: ${response.status}`);
+            }
+
+            const data = await response.json();
+            
+            // Debug: Log the response
+            console.log('API Response:', data);
+
+            if (data.error) {
+                showStatus(statusEl, data.error, 'error');
+                return;
+            }
+
+            const tasks = data.tasks || [];
+            const resources = data.resources || [];
+            
+            // Debug: Log tasks to check resource field
+            console.log('Tasks with resources:', tasks.map(t => ({ title: t.title, resource: t.resource })));
+
+            if (tasks.length === 0) {
+                showStatus(statusEl, 'No tasks generated. Try a different goal.', 'warning');
+                return;
+            }
+
+            showStatus(statusEl, `Successfully generated ${tasks.length} tasks!`, 'success');
+
+            // Display Tasks
+            displayTasks(tasks, tasksGrid);
+
+            // Display Task Resources (resources from each task)
+            displayTaskResources(tasks, tasksGrid);
+
+            // Display General Resources (if backend provides separate resources array)
+            if (resources.length > 0) {
+                displayResources(resources, tasksGrid);
+            }
+
+            // Timeline
+            createTimeline(tasks, startDate, timelineChart);
+
+            setTimeout(() => {
+                tasksGrid.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }, 500);
+
+        } catch (error) {
+            showStatus(statusEl, `Network error: ${error.message}`, 'error');
+        } finally {
+            generateBtn.disabled = false;
+        }
+    }
+
+    // ===== Display Tasks =====
+    function displayTasks(tasks, container) {
+        const section = document.createElement('div');
+        section.innerHTML = '<h2 style="margin-bottom: 20px; color: #4facfe; font-size: 2em;">📋 Your Action Plan</h2>';
+        
+        const grid = document.createElement('div');
+        grid.className = 'task-grid';
+
+        tasks.forEach((task, index) => {
+            const card = document.createElement("div");
+            card.className = "task-card";
+            
+            // Create the card content
+            const titleEl = document.createElement('h3');
+            titleEl.style.cssText = 'margin-bottom: 10px; color: #4facfe; font-size: 1.3em;';
+            titleEl.textContent = `${index + 1}. ${task.title}`;
+            
+            const descEl = document.createElement('p');
+            descEl.style.cssText = 'color: #b8c5d6; margin: 15px 0; line-height: 1.6;';
+            descEl.textContent = task.description;
+            
+            const deadlineEl = document.createElement('div');
+            deadlineEl.style.cssText = 'display: flex; align-items: center; gap: 8px; margin-top: 15px;';
+            deadlineEl.innerHTML = `
+                <span style="color: #00f2fe;">📅</span>
+                <span style="color: #b8c5d6;"><b>Deadline:</b> ${formatDate(task.deadline)}</span>
+            `;
+            
+            card.appendChild(titleEl);
+            card.appendChild(descEl);
+            card.appendChild(deadlineEl);
+            
+            // Add resource link if available
+            if (task.resource && task.resource.trim() !== '') {
+                console.log('Adding resource link:', task.resource);
+                
+                const resourceDiv = document.createElement('div');
+                resourceDiv.style.cssText = 'margin-top: 15px; padding-top: 15px; border-top: 1px solid rgba(255,255,255,0.1);';
+                
+                const resourceLink = document.createElement('a');
+                // Ensure URL has proper protocol
+                let resourceUrl = task.resource.trim();
+                if (!resourceUrl.startsWith('http://') && !resourceUrl.startsWith('https://')) {
+                    resourceUrl = 'https://' + resourceUrl;
+                }
+                
+                console.log('Final URL:', resourceUrl);
+                
+                resourceLink.href = resourceUrl;
+                resourceLink.target = '_blank';
+                resourceLink.rel = 'noopener noreferrer';
+                resourceLink.style.cssText = `
+                    color: #6efff5; 
+                    text-decoration: none;
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 8px;
+                    padding: 8px 16px;
+                    background: rgba(110, 255, 245, 0.1);
+                    border-radius: 8px;
+                    border: 1px solid rgba(110, 255, 245, 0.3);
+                    transition: all 0.3s ease;
+                    font-size: 0.95em;
+                    cursor: pointer;
+                `;
+                
+                
+                // Test click handler
+                resourceLink.onclick = function(e) {
+                    console.log('Link clicked! Opening:', this.href);
+                    // Let the default behavior happen
+                    return true;
+                };
+                
+                resourceLink.addEventListener('mouseenter', function() {
+                    this.style.background = 'rgba(110, 255, 245, 0.2)';
+                    this.style.transform = 'translateX(5px)';
+                });
+                
+                resourceLink.addEventListener('mouseleave', function() {
+                    this.style.background = 'rgba(110, 255, 245, 0.1)';
+                    this.style.transform = 'translateX(0)';
+                });
+                
+                resourceDiv.appendChild(resourceLink);
+                card.appendChild(resourceDiv);
+            }
+            
+            grid.appendChild(card);
+            setTimeout(() => card.classList.add("show"), index * 100);
+        });
+
+        section.appendChild(grid);
+        container.appendChild(section);
+    }
+
+    // ===== Display Resources =====
+    function displayResources(resources, container) {
+        const section = document.createElement("div");
+        section.style.marginTop = "40px";
+        section.innerHTML = '<h2 style="margin-bottom: 20px; color: #00f2fe; font-size: 1.8em;">📚 Suggested Resources</h2>';
+
+        resources.forEach((resource, index) => {
+            const item = document.createElement('li');
+            item.style.cssText = `
+                background: rgba(255, 255, 255, 0.08);
+                padding: 15px 20px;
+                margin: 10px 0;
+                border-radius: 12px;
+                border-left: 3px solid #6efff5;
+                transition: all 0.3s ease;
+            `;
+            item.innerHTML = `
+                <a href="${resource}" target="_blank" style="
+                    color: #4facfe; 
+                    text-decoration: none;
+                    display: flex;
+                    align-items: center;
+                    gap: 10px;
+                ">
+                    🔗 ${resource}
+                </a>
+            `;
+            item.onmouseenter = () => {
+                item.style.background = 'rgba(255, 255, 255, 0.12)';
+                item.style.transform = 'translateX(10px)';
+            };
+            item.onmouseleave = () => {
+                item.style.background = 'rgba(255, 255, 255, 0.08)';
+                item.style.transform = 'translateX(0)';
+            };
+            list.appendChild(item);
+        });
+
+        section.appendChild(list);
+        container.appendChild(section);
+    }
+    
+    // ===== Display Task Resources =====
+    function displayTaskResources(tasks, container) {
+        const resourcesSection = document.createElement("div");
+        resourcesSection.style.marginTop = "40px";
+        resourcesSection.innerHTML = '<h2 style="margin-bottom: 20px; color: #00f2fe; font-size: 1.8em;">📚 Recommended Resources</h2>';
+        
+        tasks.forEach((task, index) => {
+            if (task.resource && task.resource.trim() !== '') {
+                const res = document.createElement("div");
+                res.style.cssText = `
+                    background: rgba(255, 255, 255, 0.08);
+                    backdrop-filter: blur(20px);
+                    border-radius: 14px;
+                    padding: 20px;
+                    margin-top: 20px;
+                    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+                    border: 1px solid rgba(255, 255, 255, 0.1);
+                    transition: all 0.3s ease;
+                    animation-delay: ${index * 0.1}s;
+                `;
+                
+                const titleEl = document.createElement('h4');
+                titleEl.style.cssText = 'margin-bottom: 8px; color: #00f2fe;';
+                titleEl.textContent = task.title;
+                
+                const descEl = document.createElement('p');
+                descEl.style.cssText = 'color: #b8c5d6; font-size: 0.95em; margin-bottom: 10px;';
+                descEl.innerHTML = '💡 Suggested learning materials: ';
+                
+                const link = document.createElement('a');
+                let resourceUrl = task.resource.trim();
+                if (!resourceUrl.startsWith('http://') && !resourceUrl.startsWith('https://')) {
+                    resourceUrl = 'https://' + resourceUrl;
+                }
+                link.href = resourceUrl;
+                link.target = '_blank';
+                link.rel = 'noopener noreferrer';
+                link.style.cssText = 'color: #4facfe; text-decoration: underline; cursor: pointer;';
+                link.textContent = 'Click here';
+                
+                descEl.appendChild(link);
+                res.appendChild(titleEl);
+                res.appendChild(descEl);
+                
+                res.onmouseenter = function() {
+                    this.style.transform = 'translateX(10px)';
+                    this.style.background = 'rgba(255, 255, 255, 0.12)';
+                    this.style.boxShadow = '0 6px 30px rgba(79, 172, 254, 0.3)';
+                };
+                
+                res.onmouseleave = function() {
+                    this.style.transform = 'translateX(0)';
+                    this.style.background = 'rgba(255, 255, 255, 0.08)';
+                    this.style.boxShadow = '0 4px 20px rgba(0, 0, 0, 0.2)';
+                };
+                
+                resourcesSection.appendChild(res);
+            }
+        });
+        
+        // Only append if there are resources
+        if (resourcesSection.children.length > 1) {
+            container.appendChild(resourcesSection);
+        }
+    }
+
+    // ===== Create Timeline =====
+    function createTimeline(tasks, startDate, container) {
+        const colors = ['#4facfe', '#00f2fe', '#ff6ec7', '#6efff5', '#b794f4'];
+        
+        // Calculate proper height based on number of tasks
+        const chartHeight = Math.max(400, tasks.length * 60 + 150);
+        
+        const chartData = tasks.map((task, index) => {
+            const taskStart = new Date(startDate);
+            const taskEnd = new Date(task.deadline);
+            
+            return {
+                x: [taskStart, taskEnd],
+                y: [task.title, task.title],
+                mode: "lines",
+                line: { 
+                    width: 20, 
+                    color: colors[index % colors.length] 
+                },
+                name: task.title,
+                hoverinfo: "text",
+                text: `<b>${task.title}</b><br>${task.description}<br>📅 ${formatDate(task.deadline)}`
+            };
+        });
+
+        const layout = {
+            title: {
+                text: "📅 Project Timeline",
+                font: { color: '#4facfe', size: 24 }
+            },
+            showlegend: false,
+            xaxis: { 
+                title: "Date", 
+                type: "date",
+                gridcolor: 'rgba(255, 255, 255, 0.1)',
+                color: '#b8c5d6',
+                tickfont: { size: 12 }
+            },
+            yaxis: { 
+                title: "Tasks", 
+                automargin: true,
+                gridcolor: 'rgba(255, 255, 255, 0.1)',
+                color: '#b8c5d6',
+                tickfont: { size: 11 },
+                tickmode: 'linear'
+            },
+            height: chartHeight,
+            margin: { l: 200, r: 50, t: 100, b: 80 },
+            paper_bgcolor: 'rgba(0, 0, 0, 0)',
+            plot_bgcolor: 'rgba(255, 255, 255, 0.05)',
+            hovermode: 'closest',
+            autosize: true
+        };
+
+        const config = {
+            responsive: true,
+            displayModeBar: true,
+            displaylogo: false,
+            modeBarButtonsToRemove: ['lasso2d', 'select2d']
+        };
+
+        Plotly.newPlot(container, chartData, layout, config);
+    }
+
+    // ===== Utility =====
+    function formatDate(dateString) {
+        const date = new Date(dateString);
+        return date.toLocaleDateString('en-US', { 
+            year: 'numeric', 
+            month: 'short', 
+            day: 'numeric' 
+        });
+    }
+
+    // ===== Initialize =====
+    document.addEventListener('DOMContentLoaded', () => {
+        const today = new Date().toISOString().split('T')[0];
+        document.getElementById('startDate').value = today;
+    });
+  </script>
+</body>
+</html>
